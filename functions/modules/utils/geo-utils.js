@@ -10,7 +10,7 @@
 export const REGION_KEYWORDS = {
     香港: ['HK', 'HKG', 'HKT', '香港', 'Hong Kong', 'HongKong'],
     台湾: ['TW', 'TPE', '台湾', '台北', 'Taiwan', 'Taipei'],
-    新加坡: ['SG', 'SIN', '新加坡', 'Singapore'],
+    新加坡: ['SG', 'SGP', 'SIN', '新加坡', '狮城', 'Singapore'],
     日本: [
         'JP',
         'JPN',

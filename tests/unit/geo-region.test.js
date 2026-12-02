@@ -30,6 +30,12 @@ describe('region flags', () => {
         expect(getRegionEmoji('保加利亚')).toBe('🇧🇬');
     });
 
+    it('识别 SGP 和狮城为新加坡', () => {
+        expect(extractNodeRegion('SGP 01')).toBe('新加坡');
+        expect(extractNodeRegion('狮城 02')).toBe('新加坡');
+        expect(extractNodeRegion('ASGPZ 03')).toBe('其他');
+    });
+
     it('已有地球或国旗时不再重复补', () => {
         const macau = flagName(addFlagEmoji(ss('澳门 Debee-Po0')));
         expect(macau.startsWith('🇲🇴 ')).toBe(true);
