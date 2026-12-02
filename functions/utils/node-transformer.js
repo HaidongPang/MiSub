@@ -885,9 +885,11 @@ export function nodeUrlsToRecords(nodeUrls, options = {}) {
 /**
  * 将 Record 列表写回 URL 列表
  */
-export function recordsToNodeUrls(records) {
+export function recordsToNodeUrls(records, { useOriginalNames = false, originalUrls } = {}) {
     if (!Array.isArray(records)) return [];
     return records.map((r) => {
+        originalUrls?.push(r.originalUrl);
+        if (useOriginalNames) return r.originalUrl;
         // 如果名称发生变化（例如被正则重命名或脚本重命名），同步更新 URL
         if (r.name && r.name !== r.originalName) {
             return setNodeName(r.url, r.protocol, r.name);
@@ -899,7 +901,7 @@ export function recordsToNodeUrls(records) {
 export function applyNodeTransformPipeline(
     nodeUrls,
     transformConfig = {},
-    { useOriginalNames = false } = {}
+    { useOriginalNames = false, originalUrls } = {}
 ) {
     const cfg = normalizeConfig(transformConfig);
     if (!cfg.enabled) return nodeUrls;
@@ -1066,5 +1068,8 @@ export function applyNodeTransformPipeline(
         records.sort(makeComparator(cfg.sort));
     }
 
-    return records.map((r) => (useOriginalNames ? r.originalUrl : r.url));
+    return records.map((r) => {
+        originalUrls?.push(r.originalUrl);
+        return useOriginalNames ? r.originalUrl : r.url;
+    });
 }

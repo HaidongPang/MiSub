@@ -111,6 +111,7 @@ export async function handleSubscriptionNodesRequest(request, env, context = nul
             profileId,
             userAgent = 'MiSub-Node-Preview/1.0',
             applyTransform = true, // 是否显示处理后的名称
+            includeOriginalNames = false,
             skipCertVerify = false,
             plusAsSpace = false,
         } = requestData;
@@ -140,7 +141,8 @@ export async function handleSubscriptionNodesRequest(request, env, context = nul
                     skipCertVerify,
                     0,
                     new Set(),
-                    context
+                    context,
+                    { includeOriginalNames: includeOriginalNames === true }
                 );
                 break;
             case 'subscription':

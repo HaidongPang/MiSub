@@ -323,6 +323,5 @@ export async function runOperatorChain(nodeUrls, operators, context = {}) {
     }
 
     // Keep the selected records and their order even when showing source names.
-    if (context.useOriginalNames) return records.map((record) => record.originalUrl);
-    return NodeUtils.recordsToNodeUrls(records);
+    return NodeUtils.recordsToNodeUrls(records, context);
 }

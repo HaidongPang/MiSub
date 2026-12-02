@@ -41,13 +41,20 @@
     // 响应式数据
     const loading = ref(false);
     const error = ref('');
-    const allNodes = ref([]); // 存储所有节点
+    const previewNodes = ref([]);
     // 预览数据来源：persistence=读 D1 快照；live=本次实时拉取
     const nodeSource = ref('live');
     const currentPage = ref(1);
     const pageSize = ref(24);
     const viewMode = ref('list'); // 'list' 或 'card'
     const showProcessed = ref(false); // 默认显示筛选后的节点原名
+    const allNodes = computed(() =>
+        showProcessed.value
+            ? previewNodes.value
+            : previewNodes.value.map((node) => ({ ...node, name: node.originalName ?? node.name }))
+    );
+    const getDisplayedUrl = (node) =>
+        showProcessed.value ? node.url : (node.originalUrl ?? node.url);
 
     // 响应式视图模式 - 移动端强制卡片视图
     const effectiveViewMode = computed(() => {
@@ -113,7 +120,7 @@
                 const originalNode = allNodes.value.find((n) => n.url === url);
                 return {
                     name: (originalNode?.name || 'Pick').split('#')[0].trim(),
-                    url: url,
+                    url: originalNode ? getDisplayedUrl(originalNode) : url,
                     enabled: true,
                 };
             });
@@ -203,7 +210,7 @@
         searchQuery.value = '';
         showProcessed.value = false;
         error.value = '';
-        allNodes.value = [];
+        previewNodes.value = [];
         protocolStats.value = {};
         regionStats.value = {};
         availableProtocols.value = [];
@@ -245,11 +252,6 @@
         currentPage.value = 1;
     });
 
-    // 监听 showProcessed 变化，重新加载节点
-    watch(showProcessed, () => {
-        loadNodes();
-    });
-
     // 加载节点数据
     const loadNodes = async () => {
         if (!props.show) return;
@@ -264,8 +266,8 @@
 
             if (props.profileId) {
                 requestData.profileId = props.profileId;
-                // 仅在订阅组模式下传递 applyTransform 参数
-                requestData.applyTransform = showProcessed.value;
+                requestData.applyTransform = true;
+                requestData.includeOriginalNames = true;
             } else if (props.subscriptionId) {
                 requestData.subscriptionId = props.subscriptionId;
             } else if (props.subscriptionUrl) {
@@ -287,7 +289,7 @@
                 throw new Error(data.error || t('nodePreview.fetchFailed'));
             }
 
-            allNodes.value = data.nodes || [];
+            previewNodes.value = data.nodes || [];
             nodeSource.value = data.nodeSource === 'persistence' ? 'persistence' : 'live';
             protocolStats.value = data.stats?.protocols || {};
             regionStats.value = data.stats?.regions || {};
@@ -356,7 +358,7 @@
                 error.value = err.message || t('nodePreview.loadFailed');
             }
 
-            allNodes.value = [];
+            previewNodes.value = [];
         } finally {
             loading.value = false;
         }
@@ -364,7 +366,7 @@
 
     // 复制节点链接
     const copyNodeUrl = async (node, nodeId) => {
-        const ok = await copyTextToClipboard(node.url);
+        const ok = await copyTextToClipboard(getDisplayedUrl(node));
         if (!ok) return;
         copiedNodeId.value = nodeId;
         setTimeout(() => {

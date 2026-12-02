@@ -80,16 +80,20 @@ describe('handleProfileMode preview transforms', () => {
 
         const { handleProfileMode } =
             await import('../../functions/modules/subscription/profile-handler.js');
-        const preview = (showProcessed) =>
+        const preview = (showProcessed, includeOriginalNames = false) =>
             handleProfileMode(
                 new Request('https://example.com/api/subscription_nodes'),
                 {},
                 'profile-1',
                 'MiSub-Test/1.0',
                 showProcessed,
-                false
+                false,
+                0,
+                new Set(),
+                null,
+                { includeOriginalNames }
             );
-        const [original, renamed] = await Promise.all([preview(false), preview(true)]);
+        const [original, renamed] = await Promise.all([preview(false), preview(true, true)]);
 
         expect(original.nodes.map((node) => node.name)).toEqual(['香港Z01']);
         expect(renamed.nodes.map((node) => node.name)).toEqual(['香港 01']);
@@ -97,6 +101,8 @@ describe('handleProfileMode preview transforms', () => {
         expect(renamed.nodes[0].url).toContain('#%E9%A6%99%E6%B8%AF%2001');
         expect(new URL(original.nodes[0].url).username).toBe('example-hk');
         expect(new URL(renamed.nodes[0].url).username).toBe('example-hk');
+        expect(renamed.nodes[0].originalName).toBe('香港Z01');
+        expect(renamed.nodes[0].originalUrl).toBe(original.nodes[0].url);
     });
 
     it('keeps an HTTP proxy subscription node separate from an HTTPS source URL', async () => {

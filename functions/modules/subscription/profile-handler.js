@@ -117,7 +117,8 @@ export async function handleProfileMode(
     skipCertVerify = false,
     depth = 0,
     visited = new Set(),
-    context = null
+    context = null,
+    { includeOriginalNames = false } = {}
 ) {
     if (depth > 3 || (profileId && visited.has(profileId))) {
         console.warn(
@@ -374,6 +375,7 @@ export async function handleProfileMode(
             });
         }
 
+        const originalUrls = includeOriginalNames ? [] : undefined;
         let transformedUrls = nodeUrls;
         if (activeOperators.length > 0) {
             transformedUrls = await runOperatorChain(nodeUrls, activeOperators, {
@@ -382,6 +384,7 @@ export async function handleProfileMode(
                 config: settings,
                 nodeMetadataByUrl,
                 useOriginalNames: !applyTransform,
+                originalUrls,
             });
         } else if (effectiveNodeTransform?.enabled) {
             const defaultTemplate = '{emoji}{region}-{protocol}-{index}';
@@ -394,29 +397,38 @@ export async function handleProfileMode(
                     enableEmoji:
                         settings.enableFlagEmoji !== false && effectiveTemplate.includes('{emoji}'),
                 },
-                { useOriginalNames: !applyTransform }
+                { useOriginalNames: !applyTransform, originalUrls }
             );
         }
 
         const originalNodesByUrl = new Map(allNodes.map((node) => [node.url, node]));
-        processedNodes = transformedUrls.map((transformedUrl) => {
+        processedNodes = transformedUrls.map((transformedUrl, index) => {
             if (!applyTransform) {
                 return originalNodesByUrl.get(transformedUrl) || parseNodeInfo(transformedUrl);
             }
             const nodeInfo = parseNodeInfo(transformedUrl);
-            const originalNode = allNodes.find((n) => {
-                try {
-                    const origUrl = new URL(n.url);
-                    const transUrl = new URL(transformedUrl);
-                    return origUrl.hostname === transUrl.hostname && origUrl.port === transUrl.port;
-                } catch {
-                    return false;
-                }
-            });
+            const originalUrl = originalUrls?.[index] ?? transformedUrl;
+            const originalNode =
+                originalNodesByUrl.get(originalUrl) ||
+                allNodes.find((n) => {
+                    try {
+                        const origUrl = new URL(n.url);
+                        const transUrl = new URL(transformedUrl);
+                        return (
+                            origUrl.hostname === transUrl.hostname && origUrl.port === transUrl.port
+                        );
+                    } catch {
+                        return false;
+                    }
+                });
             return {
                 ...nodeInfo,
                 subscriptionName:
                     originalNode?.subscriptionName || nodeInfo.subscriptionName || '未知',
+                ...(includeOriginalNames && {
+                    originalName: originalNode?.name ?? nodeInfo.name,
+                    originalUrl,
+                }),
             };
         });
     }
