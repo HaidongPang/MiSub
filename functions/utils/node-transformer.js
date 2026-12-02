@@ -867,6 +867,7 @@ export function nodeUrlsToRecords(nodeUrls, options = {}) {
 
         const record = {
             url,
+            originalUrl: url,
             protocol: nodeInfo.protocol,
             name: nodeInfo.name,
             originalName: nodeInfo.name,
@@ -895,7 +896,11 @@ export function recordsToNodeUrls(records) {
     });
 }
 
-export function applyNodeTransformPipeline(nodeUrls, transformConfig = {}) {
+export function applyNodeTransformPipeline(
+    nodeUrls,
+    transformConfig = {},
+    { useOriginalNames = false } = {}
+) {
     const cfg = normalizeConfig(transformConfig);
     if (!cfg.enabled) return nodeUrls;
 
@@ -1061,5 +1066,5 @@ export function applyNodeTransformPipeline(nodeUrls, transformConfig = {}) {
         records.sort(makeComparator(cfg.sort));
     }
 
-    return records.map((r) => r.url);
+    return records.map((r) => (useOriginalNames ? r.originalUrl : r.url));
 }

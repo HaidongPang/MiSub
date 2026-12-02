@@ -110,7 +110,7 @@ export async function handleSubscriptionNodesRequest(request, env, context = nul
             subscriptionId,
             profileId,
             userAgent = 'MiSub-Node-Preview/1.0',
-            applyTransform = false, // 管理后台默认不应用转换，由前端控制
+            applyTransform = true, // 是否显示处理后的名称
             skipCertVerify = false,
             plusAsSpace = false,
         } = requestData;
@@ -131,14 +131,12 @@ export async function handleSubscriptionNodesRequest(request, env, context = nul
         let result;
         switch (mode) {
             case 'profile':
-                // [Modified] Default applyTransform to true for profile preview if not specified
-                // This ensures preview matches the final output ("What You See Is What You Get")
                 result = await handleProfileMode(
                     request,
                     env,
                     profileId,
                     userAgent,
-                    requestData.applyTransform !== undefined ? requestData.applyTransform : true,
+                    applyTransform,
                     skipCertVerify,
                     0,
                     new Set(),

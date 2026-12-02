@@ -105,7 +105,7 @@ function adaptLegacyTransform(config) {
  * @param {Object} env - Cloudflare环境对象
  * @param {string} profileId - 订阅组ID
  * @param {string} userAgent - 用户代理
- * @param {boolean} applyTransform - 是否应用节点转换规则（智能重命名、前缀等）
+ * @param {boolean} applyTransform - 是否显示处理后的名称，节点始终按规则筛选
  * @returns {Promise<Object>} 处理结果
  */
 export async function handleProfileMode(
@@ -338,7 +338,6 @@ export async function handleProfileMode(
         }
     });
 
-    // 如果需要应用转换规则，则处理节点名称
     let processedNodes = allNodes;
     const presetNodeTransform = profile.nodeTransformPresetId
         ? Array.isArray(settings.nodeTransformPresets)
@@ -351,7 +350,7 @@ export async function handleProfileMode(
         ? profile.nodeTransform
         : presetNodeTransform;
 
-    if (applyTransform) {
+    if (allNodes.length > 0) {
         const nodeUrls = allNodes.map((node) => node.url);
         const nodeMetadataByUrl = new Map(
             allNodes.map((node) => [node.url, { group: node.group || '' }])
@@ -382,19 +381,28 @@ export async function handleProfileMode(
                 userAgent,
                 config: settings,
                 nodeMetadataByUrl,
+                useOriginalNames: !applyTransform,
             });
         } else if (effectiveNodeTransform?.enabled) {
             const defaultTemplate = '{emoji}{region}-{protocol}-{index}';
             const effectiveTemplate =
                 effectiveNodeTransform.rename?.template?.template || defaultTemplate;
-            transformedUrls = applyNodeTransformPipeline(nodeUrls, {
-                ...effectiveNodeTransform,
-                enableEmoji:
-                    settings.enableFlagEmoji !== false && effectiveTemplate.includes('{emoji}'),
-            });
+            transformedUrls = applyNodeTransformPipeline(
+                nodeUrls,
+                {
+                    ...effectiveNodeTransform,
+                    enableEmoji:
+                        settings.enableFlagEmoji !== false && effectiveTemplate.includes('{emoji}'),
+                },
+                { useOriginalNames: !applyTransform }
+            );
         }
 
+        const originalNodesByUrl = new Map(allNodes.map((node) => [node.url, node]));
         processedNodes = transformedUrls.map((transformedUrl) => {
+            if (!applyTransform) {
+                return originalNodesByUrl.get(transformedUrl) || parseNodeInfo(transformedUrl);
+            }
             const nodeInfo = parseNodeInfo(transformedUrl);
             const originalNode = allNodes.find((n) => {
                 try {

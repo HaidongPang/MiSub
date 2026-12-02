@@ -322,6 +322,7 @@ export async function runOperatorChain(nodeUrls, operators, context = {}) {
         }
     }
 
-    // 3. Convert Records back to URLs
+    // Keep the selected records and their order even when showing source names.
+    if (context.useOriginalNames) return records.map((record) => record.originalUrl);
     return NodeUtils.recordsToNodeUrls(records);
 }

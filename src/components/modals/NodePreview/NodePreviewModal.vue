@@ -47,7 +47,7 @@
     const currentPage = ref(1);
     const pageSize = ref(24);
     const viewMode = ref('list'); // 'list' 或 'card'
-    const showProcessed = ref(true); // 是否显示处理后的节点名称（默认显示处理后结果）
+    const showProcessed = ref(false); // 默认显示筛选后的节点原名
 
     // 响应式视图模式 - 移动端强制卡片视图
     const effectiveViewMode = computed(() => {

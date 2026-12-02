@@ -21,7 +21,7 @@ describe('handleProfileMode preview transforms', () => {
         getStorageType.mockResolvedValue('d1');
     });
 
-    it('applies profile operator-chain renaming in preview results', async () => {
+    it('keeps the same filtered nodes with original and renamed labels', async () => {
         createAdapter.mockReturnValue({
             getProfileById: vi.fn().mockResolvedValue({
                 id: 'profile-1',
@@ -36,9 +36,14 @@ describe('handleProfileMode preview transforms', () => {
                         params: {
                             regex: {
                                 enabled: true,
-                                rules: [{ pattern: 'Raw', replacement: 'Renamed' }],
+                                rules: [{ pattern: '香港Z01', replacement: '香港 01' }],
                             },
                         },
+                    },
+                    {
+                        id: 'filter-1',
+                        type: 'filter',
+                        params: { include: { enabled: true, rules: ['香港 01$'] } },
                     },
                 ],
             }),
@@ -57,10 +62,17 @@ describe('handleProfileMode preview transforms', () => {
             success: true,
             nodes: [
                 {
-                    name: 'Raw Node',
-                    url: 'trojan://password@example.com:443#Raw%20Node',
+                    name: '香港Z01',
+                    url: 'trojan://example-hk@example.com:443#%E9%A6%99%E6%B8%AFZ01',
                     protocol: 'trojan',
-                    region: '其他',
+                    region: '香港',
+                    subscriptionName: 'Test Sub',
+                },
+                {
+                    name: '日本Z01',
+                    url: 'trojan://example-jp@example.com:443#%E6%97%A5%E6%9C%ACZ01',
+                    protocol: 'trojan',
+                    region: '日本',
                     subscriptionName: 'Test Sub',
                 },
             ],
@@ -68,19 +80,23 @@ describe('handleProfileMode preview transforms', () => {
 
         const { handleProfileMode } =
             await import('../../functions/modules/subscription/profile-handler.js');
-        const result = await handleProfileMode(
-            new Request('https://example.com/api/subscription_nodes'),
-            {},
-            'profile-1',
-            'MiSub-Test/1.0',
-            true,
-            false
-        );
+        const preview = (showProcessed) =>
+            handleProfileMode(
+                new Request('https://example.com/api/subscription_nodes'),
+                {},
+                'profile-1',
+                'MiSub-Test/1.0',
+                showProcessed,
+                false
+            );
+        const [original, renamed] = await Promise.all([preview(false), preview(true)]);
 
-        expect(result.success).toBe(true);
-        expect(result.nodes).toHaveLength(1);
-        expect(result.nodes[0].name).toBe('Renamed Node');
-        expect(result.nodes[0].url).toContain('#Renamed%20Node');
+        expect(original.nodes.map((node) => node.name)).toEqual(['香港Z01']);
+        expect(renamed.nodes.map((node) => node.name)).toEqual(['香港 01']);
+        expect(original.nodes[0].url).toContain('#%E9%A6%99%E6%B8%AFZ01');
+        expect(renamed.nodes[0].url).toContain('#%E9%A6%99%E6%B8%AF%2001');
+        expect(new URL(original.nodes[0].url).username).toBe('example-hk');
+        expect(new URL(renamed.nodes[0].url).username).toBe('example-hk');
     });
 
     it('keeps an HTTP proxy subscription node separate from an HTTPS source URL', async () => {
