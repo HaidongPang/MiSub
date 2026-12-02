@@ -1,3 +1,4 @@
+import yaml from 'js-yaml';
 import { StorageFactory } from '../storage-adapter.js';
 import {
     createJsonResponse,
@@ -33,6 +34,23 @@ function hasIniShape(content) {
     return /\[(custom|proxy\s*group|rule|ruleset|proxy)\]/i.test(content);
 }
 
+export function isClashYamlProfileTemplate(templateText) {
+    if (typeof templateText !== 'string' || templateText.trim() === '') return false;
+
+    try {
+        const parsed = yaml.load(templateText);
+        return Boolean(
+            parsed &&
+            typeof parsed === 'object' &&
+            !Array.isArray(parsed) &&
+            Array.isArray(parsed['proxy-groups']) &&
+            Array.isArray(parsed.rules)
+        );
+    } catch {
+        return false;
+    }
+}
+
 export function normalizeCustomRuleTemplates(input = []) {
     if (!Array.isArray(input)) return [];
     const seen = new Set();
@@ -42,8 +60,13 @@ export function normalizeCustomRuleTemplates(input = []) {
         if (!item || typeof item !== 'object') continue;
 
         const content = typeof item.content === 'string' ? item.content.trim() : '';
-        if (!content || content.length > MAX_TEMPLATE_CONTENT_LENGTH || !hasIniShape(content))
-            continue;
+        if (!content || content.length > MAX_TEMPLATE_CONTENT_LENGTH) continue;
+        const type = isClashYamlProfileTemplate(content)
+            ? 'yaml'
+            : hasIniShape(content)
+              ? 'ini'
+              : null;
+        if (!type) continue;
 
         let id = sanitizeId(item.id) || createId();
         while (seen.has(id)) {
@@ -64,7 +87,7 @@ export function normalizeCustomRuleTemplates(input = []) {
             description: String(item.description || '')
                 .trim()
                 .slice(0, 300),
-            type: 'ini',
+            type,
             content,
             enabled: item.enabled !== false,
             createdAt,

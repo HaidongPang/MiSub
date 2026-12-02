@@ -10,7 +10,7 @@
     import { useToastStore } from '../stores/toast.js';
     import { useI18n } from '../i18n/index.js';
     import { resolveProfileFocus } from '../utils/dashboard-deeplink.js';
-    import { getProfileShareIdentifier } from '../utils/profile-link.js';
+    import { buildProfileShareUrl } from '../utils/profile-link.js';
 
     const { t } = useI18n();
     const route = useRoute();
@@ -135,15 +135,15 @@
     const handleQRCode = (profileId) => {
         const profile = profiles.value.find((p) => p.id === profileId || p.customId === profileId);
         if (profile) {
-            if (!settings.value.profileToken) {
+            qrCodeUrl.value = buildProfileShareUrl(
+                window.location.origin,
+                settings.value.profileToken,
+                profile
+            );
+            if (!qrCodeUrl.value) {
                 showToast(t('notices.noToken'), 'error');
                 return;
             }
-            const token = settings.value.profileToken;
-            const baseUrl = window.location.origin;
-            // Use customId if available, otherwise use id
-            const idToUse = getProfileShareIdentifier(profile);
-            qrCodeUrl.value = `${baseUrl}/${token}/${idToUse}`;
             qrCodeTitle.value = profile.name || t('profiles.qrCodeTitle');
             showQRCodeModal.value = true;
         }

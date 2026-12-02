@@ -49,6 +49,32 @@ describe('自定义规则模板 Phase 1 后端模型/API/渲染', () => {
         expect(templates[0].updatedAt).toEqual(expect.any(String));
     });
 
+    it('renders a stored Clash YAML template with its original routing and fallback order', async () => {
+        const storageAdapter = createMemoryStorage({
+            misub_rule_templates_v1: [
+                {
+                    id: 'tpl-yaml',
+                    content:
+                        'proxy-groups:\n  - name: Fallback\n    type: fallback\n    proxies: [DIRECT, HK-01]\nrules:\n  - GEOIP,CN,DIRECT,no-resolve\n  - MATCH,Fallback',
+                },
+            ],
+        });
+        const templateSource = { kind: 'custom', value: 'tpl-yaml' };
+        const source = await resolveRuleTemplateSource(storageAdapter, templateSource);
+        expect(source.format).toBe('yaml');
+        const result = await ProcessorService.renderOutput({
+            targetFormat: 'clash',
+            combinedNodeList: NODE_LIST,
+            config: {},
+            templateSource,
+            storageAdapter,
+        });
+        const config = yaml.load(result.content);
+        expect(result.headers['X-MiSub-Template-Mode']).toBe('clash-yaml-profile');
+        expect(config.rules).toEqual(['GEOIP,CN,DIRECT,no-resolve', 'MATCH,Fallback']);
+        expect(config['proxy-groups'][0].proxies).toEqual(['DIRECT', 'HK-01']);
+    });
+
     it('provides authenticated CRUD API for custom rule templates', async () => {
         const storage = createMemoryStorage();
         const env = { __TEST_STORAGE_ADAPTER: storage };

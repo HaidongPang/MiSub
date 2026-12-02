@@ -10,7 +10,7 @@
     import { useDataStore } from '@/stores/useDataStore';
     import { useToastStore } from '@/stores/toast';
     import { generateProfileId } from '@/utils/id.js';
-    import { getProfileShareIdentifier } from '@/utils/profile-link.js';
+    import { buildProfileShareUrl, getProfileShareIdentifier } from '@/utils/profile-link.js';
     import ConfirmPopover from '@/components/ui/ConfirmPopover.vue';
 
     const { t } = useI18n();
@@ -25,7 +25,7 @@
         if (!identifier) return '';
         const token = dataStore.config?.profileToken;
         const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        return token ? `${origin}/${token}/${identifier}` : identifier;
+        return buildProfileShareUrl(origin, token, props.localProfile) || identifier;
     });
 
     // 仅编辑已有订阅组时才有「重置」；新建时没有可重置的 ID
@@ -211,7 +211,6 @@
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-1">
                 {{ t('profiles.customIdHint') }}
             </p>
-
         </div>
     </div>
 

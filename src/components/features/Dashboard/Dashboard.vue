@@ -1,7 +1,7 @@
 <script setup>
     import { ref, computed, onMounted, onUnmounted, defineAsyncComponent } from 'vue';
     import { formatBytes } from '../../../lib/utils.js';
-    import { getProfileShareIdentifier } from '../../../utils/profile-link.js';
+    import { buildProfileShareUrl } from '../../../utils/profile-link.js';
     import { inferAirportRootDomain } from '../../../utils/airport-domain.js';
     import { rememberDomainName } from '../../../utils/domain-name-memory.js';
     import { useToastStore } from '../../../stores/toast.js';
@@ -101,15 +101,15 @@
         } else if (type === 'profile') {
             const profile = profiles.value.find((p) => p.id === id);
             if (profile) {
-                if (!settings.value.profileToken) {
+                qrCodeUrl.value = buildProfileShareUrl(
+                    window.location.origin,
+                    settings.value.profileToken,
+                    profile
+                );
+                if (!qrCodeUrl.value) {
                     showToast(t('notices.noToken'), 'error');
                     return;
                 }
-                const token = settings.value.profileToken;
-                const baseUrl = window.location.origin;
-                // Using similar logic to useProfiles copy link
-                const idToUse = getProfileShareIdentifier(profile);
-                qrCodeUrl.value = `${baseUrl}/${token}/${idToUse}`;
                 qrCodeTitle.value = profile.name || t('profiles.qrCodeTitle');
                 showQRCodeModal.value = true;
             }

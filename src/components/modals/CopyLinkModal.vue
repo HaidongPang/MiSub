@@ -1,6 +1,6 @@
 <script setup>
     import { useI18n } from '../../i18n/index.js';
-    import { getProfileShareIdentifier } from '../../utils/profile-link.js';
+    import { buildProfileShareUrl } from '../../utils/profile-link.js';
     import { copyTextToClipboard } from '../../utils/clipboard.js';
 
     const { t } = useI18n();
@@ -21,15 +21,9 @@
         emit('update:show', false);
     };
 
-    const identifier = computed(() => {
-        if (!props.profile) return '';
-        return getProfileShareIdentifier(props.profile);
-    });
-
-    const baseUrl = computed(() => {
-        if (!props.token || props.token === 'auto' || !props.token.trim()) return '';
-        return `${window.location.origin}/${props.token}/${identifier.value}`;
-    });
+    const baseUrl = computed(() =>
+        buildProfileShareUrl(window.location.origin, props.token, props.profile)
+    );
 
     const clients = computed(() => [
         {

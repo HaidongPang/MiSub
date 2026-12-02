@@ -57,7 +57,7 @@ export async function handlePublicPreviewRequest(request, env, context = null) {
                 : (await storageAdapter.get(KV_KEY_PROFILES)) || [];
         const profile = resolvePublicProfile(allProfiles, profileId);
 
-        if (!profile || !profile.enabled || !profile.isPublic) {
+        if (!profile || !profile.enabled || !profile.isPublic || profile.accessToken != null) {
             return createJsonResponse({ error: 'Profile not found or not public' }, 404);
         }
 

@@ -1,3 +1,4 @@
+import { PUBLIC_PROFILE_TOKEN } from './subscription/profile-resolver.js';
 /**
  * API处理模块
  * 处理各种API请求
@@ -852,7 +853,10 @@ export async function handleSettingsSave(request, env, context = null) {
             try {
                 await clearAllNodeCaches(storageAdapter);
             } catch (cacheError) {
-                console.warn('[API] Failed to purge node caches:', cacheError?.message || cacheError);
+                console.warn(
+                    '[API] Failed to purge node caches:',
+                    cacheError?.message || cacheError
+                );
             }
             const backfillContext = { ...(context || {}), env };
             const backfillRun = (async () => {
@@ -968,7 +972,6 @@ export async function handlePublicProfilesRequest(env) {
             Promise.resolve(cachedSettings || {}).then((res) => res || {}),
         ]);
 
-        const profileToken = settings.profileToken || 'profiles';
         const defaultLocale = settings.defaultLocale || 'zh-CN';
 
         // 获取公告配置（仅当启用时返回）
@@ -1002,7 +1005,7 @@ export async function handlePublicProfilesRequest(env) {
         // 过滤出公开且启用的订阅组
         const publicProfiles = profiles
             .map(normalizeProfile)
-            .filter((p) => p.isPublic && p.enabled)
+            .filter((p) => p.isPublic && p.enabled && p.accessToken == null)
             .map((p) => ({
                 id: p.id,
                 name: p.name,
@@ -1031,7 +1034,7 @@ export async function handlePublicProfilesRequest(env) {
             success: true,
             data: publicProfiles,
             config: {
-                profileToken,
+                ...(publicProfiles.length > 0 && { profileToken: `sub/${PUBLIC_PROFILE_TOKEN}` }),
                 announcement,
                 hero,
                 guestbook,

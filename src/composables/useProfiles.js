@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia';
 import { useDataStore } from '../stores/useDataStore';
 import { useToastStore } from '../stores/toast';
 import { generateProfileId } from '../utils/id.js';
-import { getProfileShareIdentifier } from '../utils/profile-link.js';
+import { buildProfileShareUrl } from '../utils/profile-link.js';
 import { copyTextToClipboard } from '../utils/clipboard.js';
 import { t } from '../i18n/index.js';
 
@@ -153,15 +153,17 @@ export function useProfiles(markDirty) {
     };
 
     const copyProfileLink = async (profileId) => {
-        const token = settings.value?.profileToken;
-        if (!token || token === 'auto' || !token.trim()) {
+        const profile = profiles.value.find((p) => p.id === profileId || p.customId === profileId);
+        if (!profile) return;
+        const link = buildProfileShareUrl(
+            window.location.origin,
+            settings.value?.profileToken,
+            profile
+        );
+        if (!link) {
             showToast(t('profiles.fixedTokenRequired'), 'error');
             return;
         }
-        const profile = profiles.value.find((p) => p.id === profileId || p.customId === profileId);
-        if (!profile) return;
-        const identifier = getProfileShareIdentifier(profile);
-        const link = `${window.location.origin}/${token}/${identifier}`;
 
         const ok = await copyTextToClipboard(link);
         showToast(
@@ -172,16 +174,18 @@ export function useProfiles(markDirty) {
 
     // Clash 专用链接复制（带 builtin 转换器参数）
     const copyClashLink = async (profileId) => {
-        const token = settings.value?.profileToken;
-        if (!token || token === 'auto' || !token.trim()) {
+        const profile = profiles.value.find((p) => p.id === profileId || p.customId === profileId);
+        if (!profile) return;
+        const baseUrl = buildProfileShareUrl(
+            window.location.origin,
+            settings.value?.profileToken,
+            profile
+        );
+        if (!baseUrl) {
             showToast(t('profiles.fixedTokenRequired'), 'error');
             return;
         }
-        const profile = profiles.value.find((p) => p.id === profileId || p.customId === profileId);
-        if (!profile) return;
-        const identifier = getProfileShareIdentifier(profile);
-        // 添加 Clash 专用参数
-        const link = `${window.location.origin}/${token}/${identifier}?target=clash&builtin=1`;
+        const link = `${baseUrl}?target=clash&builtin=1`;
 
         const ok = await copyTextToClipboard(link);
         showToast(

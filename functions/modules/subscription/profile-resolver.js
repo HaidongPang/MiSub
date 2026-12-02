@@ -7,7 +7,10 @@
  *   id       —— 内部主键，永不出现在公开链接里（仅兼容迁移完成前的存量数据）
  */
 
-const normalizeAlias = (value) => String(value ?? '').trim().toLowerCase();
+const normalizeAlias = (value) =>
+    String(value ?? '')
+        .trim()
+        .toLowerCase();
 
 /** 订阅组对外链接里使用的标识：customId > linkId > id（最后一项仅存量兜底） */
 export function getProfileLinkIdentifier(profile) {
@@ -53,4 +56,12 @@ export function resolveInternalProfile(profiles, identifier) {
         list.find((p) => p && p.linkId && normalizeAlias(p.linkId) === alias) ||
         null
     );
+}
+
+export const PUBLIC_PROFILE_TOKEN = 'public';
+
+export function acceptsProfileToken(profile, sharedToken, token) {
+    if (!profile?.enabled || !token) return false;
+    if (profile.accessToken != null) return token === profile.accessToken;
+    return (profile.isPublic === true && token === PUBLIC_PROFILE_TOKEN) || token === sharedToken;
 }

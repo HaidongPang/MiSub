@@ -23,7 +23,7 @@ import {
     isLikelyPartialAggregateNodeList,
 } from '../../services/node-cache-service.js';
 import { resolveRequestContext } from './request-context.js';
-import { resolvePublicProfile } from './profile-resolver.js';
+import { acceptsProfileToken, resolvePublicProfile } from './profile-resolver.js';
 import { resolveNodeListWithCache } from './cache-manager.js';
 import { ProcessorService } from '../../services/processor-service.js';
 import { logAccessSuccess, shouldSkipLogging as shouldSkipAccessLog } from './access-logger.js';
@@ -714,8 +714,8 @@ export async function handleMisubRequest(context) {
     };
 
     if (profileIdentifier) {
-        // [修正] 使用 config 變量
-        if (!token || token !== config.profileToken) {
+        currentProfile = resolvePublicProfile(allProfiles, profileIdentifier);
+        if (!acceptsProfileToken(currentProfile, config.profileToken, token)) {
             // [伪装加固] 不使用裸 403/403 文本响应：403 会暴露「该地址存在一个受保护的服务」，
             // 与首页的伪装行为形成差异，可被扫描器识别。改为返回伪装页（或 404），
             // 与未授权的 SPA 路由行为保持一致。
@@ -724,8 +724,6 @@ export async function handleMisubRequest(context) {
                 new Response('Not Found', { status: 404 })
             );
         }
-        // [Fix #538] 公开入口：customId > linkId；主键 id 不再参与路由
-        currentProfile = resolvePublicProfile(allProfiles, profileIdentifier);
         initEngineFlags(currentProfile);
         const profile = currentProfile;
         if (profile && profile.enabled) {

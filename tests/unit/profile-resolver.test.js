@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+    acceptsProfileToken,
     getProfileLinkIdentifier,
     resolveInternalProfile,
     resolvePublicProfile,
 } from '../../functions/modules/subscription/profile-resolver.js';
+
+import { buildProfileShareUrl } from '../../src/utils/profile-link.js';
 
 const profiles = () => [
     { id: 'id-legacy', name: 'legacy' },
@@ -61,5 +64,32 @@ describe('getProfileLinkIdentifier', () => {
         expect(getProfileLinkIdentifier({ id: 'a', linkId: 'b' })).toBe('b');
         expect(getProfileLinkIdentifier({ id: 'a' })).toBe('a');
         expect(getProfileLinkIdentifier(null)).toBe('');
+    });
+});
+
+describe('profile subscription access', () => {
+    it('uses a profile token exclusively for a scoped subscription and its share URL', () => {
+        const outer = {
+            enabled: true,
+            isPublic: true,
+            customId: 'outer',
+            accessToken: 'external-only',
+        };
+        const inner = { enabled: true, customId: 'inner', accessToken: 'internal-only' };
+        expect(acceptsProfileToken(outer, 'shared', 'external-only')).toBe(true);
+        expect(acceptsProfileToken(inner, 'shared', 'external-only')).toBe(false);
+        expect(acceptsProfileToken(inner, 'shared', 'shared')).toBe(false);
+        expect(acceptsProfileToken(outer, 'shared', 'public')).toBe(false);
+        expect(buildProfileShareUrl('https://example.com', 'shared', outer)).toBe(
+            'https://example.com/sub/external-only/outer'
+        );
+    });
+
+    it('preserves shared-token access and allows anonymous access only for published profiles', () => {
+        const profile = { enabled: true };
+        expect(acceptsProfileToken(profile, 'shared', 'shared')).toBe(true);
+        expect(acceptsProfileToken(profile, 'shared', 'public')).toBe(false);
+        expect(acceptsProfileToken({ ...profile, isPublic: true }, 'shared', 'public')).toBe(true);
+        expect(acceptsProfileToken({ ...profile, enabled: false }, 'shared', 'shared')).toBe(false);
     });
 });

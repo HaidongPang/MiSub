@@ -13,6 +13,11 @@ export function getProfileShareIdentifier(profile) {
 
 export function buildProfileShareUrl(origin, token, profile) {
     const identifier = getProfileShareIdentifier(profile);
-    if (!origin || !token || !identifier) return '';
+    if (!origin || !identifier) return '';
+    if (profile.accessToken != null) {
+        if (!profile.accessToken) return '';
+        return `${origin}/sub/${encodeURIComponent(profile.accessToken)}/${identifier}`;
+    }
+    if (!token || token === 'auto' || !token.trim()) return '';
     return `${origin}/${token}/${identifier}`;
 }

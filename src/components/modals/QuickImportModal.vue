@@ -2,7 +2,7 @@
     import { ref, computed, onMounted } from 'vue';
     import Modal from '../forms/Modal.vue';
     import { useI18n } from '@/i18n/index.js';
-    import { getProfileShareIdentifier } from '@/utils/profile-link.js';
+    import { buildProfileShareUrl } from '@/utils/profile-link.js';
 
     const props = defineProps({
         show: Boolean,
@@ -55,8 +55,7 @@
     const getSubscriptionUrl = () => {
         if (!props.profile) return '';
         const token = props.profileToken || 'profiles';
-        const identifier = getProfileShareIdentifier(props.profile);
-        return `${window.location.origin}/${token}/${identifier}`;
+        return buildProfileShareUrl(window.location.origin, token, props.profile);
     };
 
     // 生成深度链接

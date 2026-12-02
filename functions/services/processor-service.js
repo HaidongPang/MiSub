@@ -15,7 +15,11 @@ import {
 } from '../modules/subscription/template-pipeline.js';
 import { getBuiltinTemplate } from '../modules/subscription/builtin-template-registry.js';
 import { fetchTransformTemplate } from '../modules/subscription/transform-template-cache.js';
-import { resolveRuleTemplateSource } from '../modules/rule-template-handler.js';
+import {
+    isClashYamlProfileTemplate,
+    resolveRuleTemplateSource,
+} from '../modules/rule-template-handler.js';
+export { isClashYamlProfileTemplate } from '../modules/rule-template-handler.js';
 import { base64EncodeUtf8 } from '../modules/utils.js';
 import yaml from 'js-yaml';
 import { urlsToClashProxies } from '../utils/url-to-clash.js';
@@ -36,7 +40,7 @@ function getTemplateExtension(templateUrl) {
 }
 
 export function isIniTemplateSource(templateSource, builtinTemplateEntry = null) {
-    if (builtinTemplateEntry?.format === 'ini') return true;
+    if (builtinTemplateEntry?.format) return builtinTemplateEntry.format === 'ini';
     if (templateSource?.kind === 'custom') return true;
     return getTemplateExtension(templateSource?.value) === 'ini';
 }
@@ -58,23 +62,6 @@ function deduplicateProxyNames(proxies) {
             proxy.name = `${originalName} ${count + 1}`;
         }
     });
-}
-
-export function isClashYamlProfileTemplate(templateText) {
-    if (typeof templateText !== 'string' || templateText.trim() === '') return false;
-
-    try {
-        const parsed = yaml.load(templateText);
-        return Boolean(
-            parsed &&
-            typeof parsed === 'object' &&
-            !Array.isArray(parsed) &&
-            Array.isArray(parsed['proxy-groups']) &&
-            Array.isArray(parsed.rules)
-        );
-    } catch {
-        return false;
-    }
 }
 
 /**
